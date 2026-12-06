@@ -1,4 +1,4 @@
-# Spike — Calm Level End & Full-Tray Nudge (`Status: Prototyping`)
+# Spike — Calm Level End & Full-Tray Nudge (`Status: Locked`)
 
 - **Date**: 2026-12-04 · **Requested by**: Patrick (project review, vibe items 1 + 2)
 - **Why**: the zero-timer, calm vibe broke at two moments. (1) The results card popped ~0.35 s after the last pearl landed, covering the finished embroidery (the actual reward) with a dense card: stars, star gap, 3 metric tiles, rank card with a rival ladder, name card, buttons. (2) A full tray stopped play with a blocking modal, while the tutorial called the tray "safe".
@@ -12,4 +12,4 @@
 ## Acceptance checks
 - No sim, scoring, ABI or leaderboard changes; `pnpm verify` passes (E2E waits for the card through the admire beat).
 - On iPhone: the completed embroidery is clearly visible before the card; the tap-skip works; the tray nudge never blocks the board or HUD; nothing clips at `393×852` safe areas.
-- Promote to `Locked` after Patrick plays a few levels on device, or tune `COMPLETE_ADMIRE_MS`.
+- **Locked 2026-12-06**: Patrick played it on device; `COMPLETE_ADMIRE_MS = 1600` stays.

@@ -1,6 +1,6 @@
 import type { SeasonalEventDef } from './events';
 import { t } from './i18n';
-import { CHAPTERS, CURATED_LEVELS, type ChapterDef } from './wasmBridge';
+import { CHAPTERS, CURATED_LEVELS, type ChapterDef } from './catalog';
 
 // v7: catalog version 6 (Pearl Loom v4.0.0 scoring reset) — never serve a pre-reset catalog from cache.
 const LEVELS_CACHE_KEY = 'pearl-loom-levels-catalog-v7';

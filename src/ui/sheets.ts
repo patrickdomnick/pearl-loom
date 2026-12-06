@@ -27,14 +27,8 @@ import {
   type LeaderboardUserRun,
 } from '../leaderboard';
 import { getLevelTierLabel, type LevelsCatalog, type RemoteLevelDef } from '../levels';
-import {
-  SEED_DIFFICULTIES,
-  SPECIAL_MASK,
-  VISUAL_THEMES,
-  getDailyThemeForDateKey,
-  getThemePalette,
-  type SeedDifficultyTier,
-} from '../wasmBridge';
+import { VISUAL_THEMES, getDailyThemeForDateKey, getThemePalette } from '../catalog';
+import { SEED_DIFFICULTIES, SPECIAL_MASK, type SeedDifficultyTier } from '../wasmBridge';
 import { createPearlAvatar } from './avatar';
 import { createEmptyArchiveCard, createSquareArchiveCard } from './cards';
 

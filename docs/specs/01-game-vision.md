@@ -13,6 +13,7 @@
 - **Hoop queue**: 3–6 colors, revealed in order (active colors glow top-left). A freed pearl of an active color flies straight to the hoop (**direct stitch**); any other color lands in the **5-slot silk tray**. When a color becomes active, matching tray pearls cascade out.
 - **Tray full**: `PhaseTrayFull` when 5 slots are taken and no direct stitch exists → a non-blocking "Tray full" pill above the controls and glowing **Undo** / **Restart** (no modal, v4.3.0).
 - **3 embroidery layers** (Core, Mid Ring, Outer Crown) fill in as colors complete.
+- **Calm level end (`Locked`)**: the finished hoop stays on screen for `COMPLETE_ADMIRE_MS = 1600` ms (a tap skips ahead), then a compact results card shows (stars, Score, rank with rivals above/below) ([spike](./spikes/calm-level-end.md)).
 - **Zero spoilers (`Locked`)**: free tiles are never marked. A blocked tap recoils and beams to its exact blocker. No GPU flag may encode solvability (`check:contracts` guards `flags |= 2`).
 - **Final-color rush**: on the last color, music speeds up, wiggles stop, and taps auto-resolve the domino cascade.
 - **Active-pearl wiggle**: periodic calm wiggle of unblocked active-color pearls (`config.json` `jiggle.intervalMs = 1250`). Patrick chose to keep this cadence.
@@ -58,9 +59,8 @@
 
 - Platform & locked constraints: [`00-platform-and-tech.md`](./00-platform-and-tech.md). Verification & `window.__GAME_TEST__`: [`02-verification-and-playtest.md`](./02-verification-and-playtest.md). ADRs: [`../adr/`](../adr/).
 - Scene buffer ABI: **1,320 floats** (`sim/engine.go` `SceneFloats` = `src/main.ts` `SCENE_BUFFER_BYTES / 4` = WGSL `SceneData`), enforced by `pnpm check:contracts`.
+- Built-in catalog `src/catalog.ts` (campaign fallback, chapters, theme colour names, Daily theme hash) must equal `sim/artworks.go` / `sim/mandala.go` / `public/levels.json`, and the Worker's `BOARD_KEY_RE` must accept exactly the shipped curated ids and Advent doors; both enforced by `pnpm check:contracts` (Check #6).
 
 ## 8. Open / Prototyping
 
-- Calm level end + inline full-tray nudge ([spike](./spikes/calm-level-end.md)) — tune `COMPLETE_ADMIRE_MS` after on-device play.
-- December-only seasonal cosmetics (history §22) — awaiting real December play.
-- Crash telemetry spike — `Prototyping` until a month of issues shows it's useful.
+- Crash telemetry spike — `Prototyping` until a week deployed with no D1 quota impact and one actionable crash Issue (see the spike's exit criteria).

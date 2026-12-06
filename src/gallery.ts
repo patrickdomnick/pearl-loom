@@ -14,7 +14,8 @@ import {
 import { formatEventBoardKey, formatEventStorageKey, getTrustedNow, parseEventBoardKey } from './events';
 import type { LanguagePref } from './i18n';
 import { generateRandomPlayerName, isLegacyPlaceholderName } from './playerName';
-import { CHAPTERS, CURATED_LEVELS, generateRandomSeed, type SeedDifficultyTier } from './wasmBridge';
+import { CHAPTERS, CURATED_LEVELS } from './catalog';
+import { generateRandomSeed, type SeedDifficultyTier } from './wasmBridge';
 
 const GALLERY_STORAGE_KEY = 'pearl-loom-gallery-v2';
 export const CURRENT_CATALOG_VERSION = 6;

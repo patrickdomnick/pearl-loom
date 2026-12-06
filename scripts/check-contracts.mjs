@@ -7,6 +7,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const ROOT = process.cwd();
 const errors = [];
@@ -184,13 +185,212 @@ if (!/CACHE_NAME\s*=\s*['"]pearl-loom-v\d+['"]/.test(swJs)) {
   errors.push('PWA guard: public/sw.js must define versioned CACHE_NAME (pearl-loom-vN).');
 }
 
+/** Text of a top-level Go `var <name> ...{` block, up to its closing `}` at column 0 (CRLF-safe). */
+function goVarBlock(src, name) {
+  const text = src.replace(/\r\n/g, '\n');
+  const start = text.indexOf(`var ${name} `);
+  if (start < 0) return null;
+  const end = text.indexOf('\n}\n', start);
+  return end < 0 ? null : text.slice(start, end);
+}
+
+/** `Name = N` / `Name uint8 = N` constants matching a prefix, as a name -> value map. */
+function goConstMap(src, prefix) {
+  const re = new RegExp(`^\\s*(${prefix}\\w*)\\s+(?:uint8\\s+)?=\\s*(\\d+)`, 'gm');
+  return new Map([...src.matchAll(re)].map((m) => [m[1], Number(m[2])]));
+}
+
+/** Rows of `{A, B, C}` identifiers inside a Go array block, resolved through a constant map. */
+function goIdentRows(block, consts) {
+  return [...block.matchAll(/\{([^{}]*)\}/g)].map((m) =>
+    m[1]
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .map((id) => consts.get(id)),
+  );
+}
+
+/** Applies the statements of sim/mandala.go ThemeForMandala (xor / xorshift / multiply) to a uint32 seed. */
+function parseGoThemeHash(goMandala) {
+  const text = goMandala.replace(/\r\n/g, '\n');
+  if (!/func ThemeForDaily\(dateKey uint32\) int \{\s*return ThemeForMandala\(dateKey\)\s*\}/.test(text)) return null;
+  const body = text.match(/func ThemeForMandala\(seed uint32\) int \{\n([\s\S]*?)\n\}/)?.[1];
+  if (!body) return null;
+  const ops = [];
+  for (const raw of body.split('\n').map((l) => l.trim()).filter(Boolean)) {
+    let m;
+    if ((m = raw.match(/^h := seed \^ (0x[0-9A-Fa-f]+|\d+)$/))) ops.push(['xor', Number(m[1])]);
+    else if ((m = raw.match(/^h \^= h >> (\d+)$/))) ops.push(['xorshift', Number(m[1])]);
+    else if ((m = raw.match(/^h \*= (0x[0-9A-Fa-f]+|\d+)$/))) ops.push(['mul', Number(m[1])]);
+    else if (/^return int\(h % NumCoreThemes\)$/.test(raw)) ops.push(['mod']);
+    else return null;
+  }
+  if (ops[0]?.[0] !== 'xor' || ops.at(-1)?.[0] !== 'mod') return null;
+  return (seed) => {
+    let h = 0;
+    for (const [op, v] of ops) {
+      if (op === 'xor') h = ((seed >>> 0) ^ v) >>> 0;
+      else if (op === 'xorshift') h = (h ^ (h >>> v)) >>> 0;
+      else if (op === 'mul') h = Math.imul(h, v) >>> 0;
+    }
+    return h;
+  };
+}
+
+function checkCatalogParity(catalog, levelsJson, numChapters, perChapter) {
+  const fail = (msg) => errors.push(`Catalog parity (src/catalog.ts): ${msg}`);
+  const goShapes = readText('sim/artworks_shapes.go');
+  const goMandala = readText('sim/mandala.go');
+
+  // Campaign ladder, names, palette orders and Square .1 shapes -> the exact CURATED_LEVELS the sim builds.
+  const ladderRe =
+    /\{cols: (\d+), rows: (\d+), pearls: (\d+), colorCount: (\d+), difficulty: (\d+), noBlockers: (true|false), maxHearts: (\d+), maxRainbows: (\d+), maxHidden: (\d+), maxLocked: (\d+), archetype: \w+(?:, squareFun: (\d+))?\}/g;
+  const ladder = [...(goVarBlock(goArtworks, 'campaignLadder') ?? '').matchAll(ladderRe)].map((m) => ({
+    grid: `${m[1]}×${m[2]}`,
+    pearls: Number(m[3]),
+    colorCount: Number(m[4]),
+    difficulty: Number(m[5]),
+    noBlockers: m[6] === 'true',
+    maxHearts: Number(m[7]),
+    maxRainbows: Number(m[8]),
+    maxHidden: Number(m[9]),
+    maxLocked: Number(m[10]),
+    squareFun: m[11] ? Number(m[11]) : 0,
+  }));
+  const namesBlock = (goVarBlock(goArtworks, 'campaignNames') ?? '').replace(/\/\/.*$/gm, '');
+  const names = [...namesBlock.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => JSON.parse(`"${m[1]}"`));
+  const colorOrders = goIdentRows(goVarBlock(goArtworks, 'campaignColorOrders') ?? '', goConstMap(goArtworks, 'Color'));
+  const squareFun = goIdentRows(goVarBlock(goArtworks, 'campaignSquareFunShapes') ?? '', goConstMap(goShapes, 'BoardShape'));
+  if (
+    ladder.length !== perChapter ||
+    names.length !== numChapters * perChapter ||
+    colorOrders.length !== numChapters ||
+    squareFun.length !== numChapters ||
+    [...colorOrders, ...squareFun].flat().some((v) => v === undefined)
+  ) {
+    fail(
+      `could not parse sim/artworks.go campaign tables (ladder ${ladder.length}/${perChapter}, names ${names.length}, color orders ${colorOrders.length}, square shapes ${squareFun.length}). Update this guard with the Go format.`,
+    );
+  } else {
+    const keys = ['id', 'chapter', 'theme', 'name', 'grid', 'pearls', 'difficulty', 'noBlockers', 'maxHearts', 'maxRainbows', 'maxHidden', 'maxLocked', 'boardShape', 'colors'];
+    const curated = catalog.CURATED_LEVELS ?? [];
+    if (curated.length !== numChapters * perChapter) fail(`CURATED_LEVELS has ${curated.length} levels != Go total ${numChapters * perChapter}.`);
+    let mismatches = 0;
+    for (let ch = 0; ch < numChapters; ch++) {
+      for (let idx = 0; idx < perChapter; idx++) {
+        const tpl = ladder[idx];
+        const id = ch * perChapter + idx;
+        const expected = {
+          id,
+          chapter: ch,
+          theme: ch,
+          name: names[id],
+          grid: tpl.grid,
+          pearls: tpl.pearls,
+          difficulty: tpl.difficulty,
+          noBlockers: tpl.noBlockers,
+          maxHearts: tpl.maxHearts,
+          maxRainbows: tpl.maxRainbows,
+          maxHidden: tpl.maxHidden,
+          maxLocked: tpl.maxLocked,
+          boardShape: tpl.squareFun > 0 ? squareFun[ch][tpl.squareFun - 1] : 0,
+          colors: colorOrders[ch].slice(0, tpl.colorCount).sort((a, b) => a - b),
+        };
+        const actual = curated[id] ?? {};
+        const diff = keys.filter((k) => JSON.stringify(actual[k]) !== JSON.stringify(expected[k]));
+        if (diff.length > 0 && mismatches++ < 5) {
+          fail(`level ${id} differs from sim/artworks.go in ${diff.map((k) => `${k} (${JSON.stringify(actual[k])} != ${JSON.stringify(expected[k])})`).join(', ')}.`);
+        }
+      }
+    }
+    if (mismatches > 5) fail(`...and ${mismatches - 5} more campaign levels differ.`);
+  }
+
+  // Chapters must match the exported levels.json chapters and level ranges.
+  const tsChapters = catalog.CHAPTERS ?? [];
+  const jsonChapters = Array.isArray(levelsJson.chapters) ? levelsJson.chapters : [];
+  if (tsChapters.length !== jsonChapters.length) fail(`CHAPTERS has ${tsChapters.length} entries != levels.json ${jsonChapters.length}.`);
+  jsonChapters.forEach((jc, i) => {
+    const tc = tsChapters[i] ?? {};
+    const levels = (levelsJson.levels ?? []).filter((l) => l.chapter === jc.id);
+    const expected = { ...jc, startIndex: levels[0]?.id ?? -1, count: levels.length };
+    for (const k of ['id', 'roman', 'name', 'shortName', 'themeId', 'subtitle', 'startIndex', 'count']) {
+      if (tc[k] !== expected[k]) fail(`CHAPTERS[${i}].${k} (${JSON.stringify(tc[k])}) != levels.json (${JSON.stringify(expected[k])}).`);
+    }
+  });
+
+  // Theme palettes: same themes, theme names and colour names in the same order as sim/artworks.go ThemePalettes.
+  const goThemes = [];
+  for (const line of (goVarBlock(goArtworks, 'ThemePalettes') ?? '').split('\n')) {
+    const head = line.match(/^\t\/\/ (\d+): ([^(]+?) \(/);
+    const color = line.match(/\},\s*\/\/ (\d+): (.+?)\s*$/);
+    if (head) goThemes.push({ name: head[2].trim(), colors: [] });
+    else if (color && goThemes.length > 0) goThemes.at(-1).colors.push(color[2]);
+  }
+  const goNumThemes = extractConst(goArtworks, 'NumThemes');
+  const themes = catalog.VISUAL_THEMES ?? [];
+  if (goThemes.length !== goNumThemes || themes.length !== goNumThemes) {
+    fail(`VISUAL_THEMES has ${themes.length} themes, sim/artworks.go ThemePalettes ${goThemes.length} (NumThemes ${goNumThemes}).`);
+  }
+  goThemes.forEach((gt, i) => {
+    const tt = themes[i];
+    if (!tt) return;
+    if (tt.id !== i) fail(`VISUAL_THEMES[${i}].id is ${tt.id}; theme ids must equal their index (the sim sends the index).`);
+    if (tt.name !== gt.name) fail(`VISUAL_THEMES[${i}].name "${tt.name}" != sim/artworks.go "${gt.name}".`);
+    const tsColors = tt.colors.map((c) => c.name);
+    if (JSON.stringify(tsColors) !== JSON.stringify(gt.colors)) {
+      fail(`VISUAL_THEMES[${i}] colour names ${JSON.stringify(tsColors)} != sim/artworks.go ${JSON.stringify(gt.colors)}.`);
+    }
+  });
+
+  // Daily theme hash: getDailyThemeForDateKey must pick the theme sim.ThemeForDaily loads, for every date 2024-2035.
+  const goHash = parseGoThemeHash(goMandala);
+  const numCore = extractConst(goArtworks, 'NumCoreThemes');
+  if (!goHash || !numCore) {
+    fail('could not parse sim/mandala.go ThemeForDaily/ThemeForMandala. Update this guard with the Go hash.');
+  } else {
+    for (let t = Date.UTC(2024, 0, 1); t <= Date.UTC(2035, 11, 31); t += 86_400_000) {
+      const d = new Date(t);
+      const key = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+      const expected = goHash(key) % numCore;
+      const actual = catalog.getDailyThemeForDateKey(key)?.id;
+      if (actual !== expected) {
+        fail(`getDailyThemeForDateKey(${key}) = theme ${actual}, sim ThemeForDaily = theme ${expected}.`);
+        break;
+      }
+    }
+  }
+}
+
+/** The Worker's BOARD_KEY_RE must accept every shipped curated/Advent board and reject the next curated id. */
+function checkWorkerBoardKeys(workerSrc, totalCurated, adventDays) {
+  const fail = (msg) => errors.push(`Worker board keys (workers/leaderboard/src/index.ts BOARD_KEY_RE): ${msg}`);
+  const m = workerSrc.match(/const BOARD_KEY_RE =\s*\/(.+)\/([a-z]*);/);
+  if (!m) {
+    fail('could not find the regex literal.');
+    return;
+  }
+  const re = new RegExp(m[1], m[2]);
+  const missing = [];
+  for (let id = 0; id < totalCurated; id++) if (!re.test(`curated:${id}`)) missing.push(id);
+  if (missing.length > 0) fail(`rejects curated:${missing[0]} (${missing.length} shipped levels). Widen the curated id range.`);
+  if (re.test(`curated:${totalCurated}`)) fail(`accepts curated:${totalCurated}, past the ${totalCurated}-level catalog.`);
+  for (let day = 1; day <= adventDays; day++) {
+    if (!re.test(`event:christmas:${day}`) || !re.test(`event:christmas-2026:${day}`)) {
+      fail(`rejects Advent door ${day}.`);
+      break;
+    }
+  }
+  if (!re.test('daily:20261206')) fail('rejects daily:20261206.');
+}
+
 // ---------------------------------------------------------------------------
 // 6. Curated Level Catalog Parity Guard (Go <-> levels.json <-> TS fallback)
 // ---------------------------------------------------------------------------
 const goChapters = extractConst(goArtworks, 'NumChapters');
 const goLevelsPerChapter = extractConst(goArtworks, 'LevelsPerChapter');
 const tsGallery = readText('src/gallery.ts');
-const tsBridge = readText('src/wasmBridge.ts');
 const tsCatVerMatch = tsGallery.match(/CURRENT_CATALOG_VERSION\s*=\s*(\d+)/);
 
 if (goChapters === null || goLevelsPerChapter === null || !tsCatVerMatch) {
@@ -216,13 +416,10 @@ if (goChapters === null || goLevelsPerChapter === null || !tsCatVerMatch) {
     );
   }
 
-  const chapterCountMatches = [...tsBridge.matchAll(/count:\s*(\d+)\s*\}/g)].map((m) => Number(m[1]));
-  const tsChapterSum = chapterCountMatches.reduce((acc, n) => acc + n, 0);
-  if (chapterCountMatches.length !== goChapters || tsChapterSum !== expectedTotal) {
-    errors.push(
-      `Catalog parity: src/wasmBridge.ts CHAPTERS counts (${chapterCountMatches.join('+')}=${tsChapterSum}) != Go total (${expectedTotal}).`,
-    );
-  }
+  // 6b. Built-in catalog (src/catalog.ts) must mirror sim/artworks.go, sim/mandala.go and levels.json exactly:
+  // campaign ladder, names, palette orders, Square .1 shapes, chapters, theme colour names and the Daily theme hash.
+  const catalog = await import(pathToFileURL(path.join(ROOT, 'src/catalog.ts')).href);
+  checkCatalogParity(catalog, levelsJson, goChapters, goLevelsPerChapter);
 
   const goEvents = readText('sim/events.go');
   const expectedChristmasDays = extractConst(goEvents, 'ChristmasEventDays') ?? 24;
@@ -240,6 +437,7 @@ if (goChapters === null || goLevelsPerChapter === null || !tsCatVerMatch) {
   const clientCf = readText('src/leaderboardCloudflare.ts');
   const workerSrc = readText('workers/leaderboard/src/index.ts');
   const seedBounds = readText('workers/leaderboard/seed-bounds.sql');
+  checkWorkerBoardKeys(workerSrc, expectedTotal, expectedChristmasDays);
   const requiredRoutes = [
     '/api/health',
     '/api/auth/anon',
@@ -644,5 +842,5 @@ if (errors.length > 0) {
 }
 
 console.log(
-  '✓ Contract guard passed (Go/TS/WGSL ABI parity, WGSL keywords, linear PBR, zero-spoiler, clean CSS, PWA subpath, 220-level + seasonal catalog, Cloudflare API parity & release version parity)',
+  '✓ Contract guard passed (Go/TS/WGSL ABI parity, WGSL keywords, linear PBR, zero-spoiler, clean CSS, PWA subpath, 220-level + seasonal catalog, src/catalog.ts ↔ Go campaign/theme/Daily-hash parity, Worker board keys, Cloudflare API parity & release version parity)',
 );

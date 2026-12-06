@@ -1,6 +1,6 @@
 import { formatEventBoardKey, type SeasonalEventDef } from './events';
 import type { RemoteLevelDef } from './levels';
-import { getThemePalette } from './wasmBridge';
+import { getThemePalette } from './catalog';
 
 export type LeaderboardBoardKey =
   | { kind: 'curated'; levelId: number }

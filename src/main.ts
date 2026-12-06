@@ -48,16 +48,8 @@ import { CoachTooltipController } from './ui/coach';
 import { FxCalloutController } from './ui/fx';
 import { LeaderboardSheetController, renderCompleteRankSpotlight } from './ui/leaderboardSheet';
 import { MenuSheetsController, customPrefsToMask, type SheetName } from './ui/sheets';
-import {
-  TUNING_PARAM,
-  VISUAL_THEMES,
-  WasmSimulation,
-  generateRandomSeed,
-  getDailyThemeForDateKey,
-  getThemePalette,
-  parseSeedInput,
-  type SimSnapshot,
-} from './wasmBridge';
+import { VISUAL_THEMES, getDailyThemeForDateKey, getThemePalette } from './catalog';
+import { TUNING_PARAM, WasmSimulation, generateRandomSeed, parseSeedInput, type SimSnapshot } from './wasmBridge';
 
 export type { GameTestBridge, GameTestState, ScreenMode, SheetName };
 

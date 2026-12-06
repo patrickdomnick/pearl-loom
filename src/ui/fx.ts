@@ -1,6 +1,7 @@
 import { projectWorldToScreen } from '../camera';
 import { formatNumber, t } from '../i18n';
-import { VISUAL_THEMES, type SimSnapshot } from '../wasmBridge';
+import { VISUAL_THEMES } from '../catalog';
+import type { SimSnapshot } from '../wasmBridge';
 
 export type FxCalloutVariant =
   | 'score'

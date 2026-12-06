@@ -1,4 +1,4 @@
-import { VISUAL_THEMES } from './wasmBridge';
+import { VISUAL_THEMES } from './catalog';
 
 /** Compact embroidery stitch entry: [normX (-1..1), normZ (-1..1), colorIndex (0..5)]. */
 export type PreviewStitchTuple = readonly [number, number, number] | readonly [number, number, number, number];

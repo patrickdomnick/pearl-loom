@@ -47,7 +47,8 @@ function installMemoryStorage() {
   return map;
 }
 
-const { parseSeedInput, getDailyThemeForDateKey, SPECIAL_MASK } = await import('../../src/wasmBridge.ts');
+const { parseSeedInput, SPECIAL_MASK } = await import('../../src/wasmBridge.ts');
+const { getDailyThemeForDateKey } = await import('../../src/catalog.ts');
 const { renderEmbroideryPreviewSvg } = await import('../../src/preview.ts');
 const { EmbroideryGalleryStore, CURRENT_CATALOG_VERSION } = await import('../../src/gallery.ts');
 const { getLevelTierLabel } = await import('../../src/levels.ts');
