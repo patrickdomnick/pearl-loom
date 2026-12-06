@@ -1110,7 +1110,8 @@ export class MenuSheetsController {
         : t('daily.todayOpen', { theme: dailyTheme.name });
     }
     if (this.dailyLibPlayTodayBtn) {
-      this.dailyLibPlayTodayBtn.textContent = doneToday ? t('daily.replayToday') : t('daily.playToday');
+      // One-shot Daily: once today is finished this button only opens today's ranks.
+      this.dailyLibPlayTodayBtn.textContent = doneToday ? t('daily.viewRanksToday') : t('daily.playToday');
     }
 
     const dailyRanksBtn = document.getElementById('btn-daily-lib-ranks');
@@ -1189,7 +1190,8 @@ export class MenuSheetsController {
         stars: Math.max(1, Math.min(3, rec.bestStars)),
         previewCacheKey: `daily-${rec.dateKey}-${rec.theme}`,
         footerLeftSub: t('daily.cardFooter', { pearls: rec.pearls, streak: rec.bestMaxStreak }),
-        footerRightText: t('daily.replayChip'),
+        // One-shot Daily: every library card is a finished daily, so it opens its ranks (no replay, no Play button).
+        footerRightText: t('daily.ranksChip'),
         footerRightClass: 'gallery-play-chip',
         rankChip: summary
           ? {
@@ -1199,11 +1201,7 @@ export class MenuSheetsController {
               onClick: () => {
                 this.soundscape.unlock();
                 this.soundscape.playUiTap(this.host.getHapticsEnabled());
-                this.host.onOpenLeaderboard({
-                  meta: dailyMeta,
-                  userRun,
-                  onPlayLevel: () => this.host.onLaunchDaily(rec.dateKey),
-                });
+                this.host.onOpenLeaderboard({ meta: dailyMeta, userRun });
               },
             }
           : undefined,
@@ -1211,7 +1209,7 @@ export class MenuSheetsController {
         onClick: () => {
           this.soundscape.unlock();
           this.soundscape.playUiTap(this.host.getHapticsEnabled());
-          this.host.onLaunchDaily(rec.dateKey);
+          this.host.onOpenLeaderboard({ meta: dailyMeta, userRun });
         },
       });
       this.dailyLibraryGridEl.append(card);

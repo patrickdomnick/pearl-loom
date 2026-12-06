@@ -751,6 +751,14 @@ function buildUpsertScoreStmt(
   cleanPct: number,
   now: number,
 ): D1PreparedStatement {
+  // One-shot Daily Stitch (v4.4.0): the first finished daily run is final, later writes never change it.
+  if (boardKey.startsWith('daily:')) {
+    return env.DB.prepare(
+      `INSERT INTO scores (board_key, user_id, score, stars, max_streak, clean_pct, updated_at)
+       VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+       ON CONFLICT (board_key, user_id) DO NOTHING`,
+    ).bind(boardKey, userId, score, stars, maxStreak, cleanPct, now);
+  }
   // Pure monotonic CRDT merge (Highest Score Wins + preserves best stars/streak/cleanPct regardless of sync order)
   return env.DB.prepare(
     `INSERT INTO scores (board_key, user_id, score, stars, max_streak, clean_pct, updated_at)

@@ -4996,6 +4996,22 @@ html.is-standalone #app {
   z-index: 13;
 }
 
+/* Full tray copy: the daily variant drops "or restart" (Daily has no Restart). */
+.tray-copy-daily,
+#app[data-mode='daily'] .tray-copy-default {
+  display: none;
+}
+#app[data-mode='daily'] .tray-copy-daily {
+  display: inline;
+}
+
+/* One-shot Daily Stitch (v4.4.0): no Hint, no Restart, no Replay on a daily board (Undo stays). */
+#app[data-mode='daily'] #btn-hint,
+#app[data-mode='daily'] #btn-reset,
+#app[data-mode='daily'] #btn-replay-level {
+  display: none;
+}
+
 .control-btn.is-nudge {
   box-shadow: 0 0 0 2px rgba(255, 214, 120, 0.85), 0 0 18px rgba(255, 196, 90, 0.55);
 }

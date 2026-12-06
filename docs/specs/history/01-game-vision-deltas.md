@@ -492,7 +492,19 @@ Bug-fix release from the 2026-12-04 project review:
 
 ---
 
-## 24. Iteration Log
+## 24. Pearl Loom v4.4.0 — One-Shot Daily Stitch (`Status: Locked`)
+
+2026-12-06. Players could replay the Daily as often as they liked, from the menu, the Daily Library, the results card and the leaderboard sheet, and every better replay raised their Daily score (the Worker kept the highest score). That turned the shared daily into practice-then-post and made the Daily board a grind instead of a single challenge everyone faces once.
+
+1. **One finished run per day**: once a Daily is finished (on this device or a synced one, `gallery.isDailyCompleted` via `dailyBestByDate`), every entry point (`launchDailyOrShowRanks` in `src/main.ts`) opens that daily's leaderboard instead of the board, with no Play button. Daily Library cards and the "Today" hero button only open ranks (`daily.ranksChip`, `daily.viewRanksToday`).
+2. **No Hint, no Restart, no Replay on a daily**: `#app[data-mode="daily"]` hides `#btn-hint`, `#btn-reset` and `#btn-replay-level`; the handlers also refuse in daily mode. **Undo stays** with its normal `-150` cost, so a full tray can still be fixed (the tray nudge drops "or restart"). Undo is refused once the daily is finished.
+3. **Leaving is free until you finish** (Patrick's call): Home or closing the app mid-run doesn't use the chance; starting again gives a fresh board. Only finishing locks the daily. Rejected: forfeit-on-leave (too harsh for a phone game that gets interrupted) and resume (needs sim state persistence).
+4. **First score is final everywhere**: the client's `recordCompletion('daily')` ignores a second finish and only the first finish is submitted; the Worker writes `daily:` rows with `ON CONFLICT DO NOTHING` (single submit and sync), which also covers older app builds that can still replay. Accepted edge case: two linked devices that both finish the same daily before syncing; the server keeps whichever arrived first.
+5. Test bridge unchanged: `hint()` and `loadDaily()` still drive the autoplay E2E.
+
+---
+
+## 25. Iteration Log
 
 | Date | Milestone | Outcome | Notes |
 | :--- | :--- | :--- | :--- |
@@ -528,3 +540,4 @@ Bug-fix release from the 2026-12-04 project review:
 | 2026-12-04 | **Pearl Loom v4.1.0 — December-Only Seasonal Cosmetics** | **Shipped & Verified** | 3 seasonal Boutique items (Peppermint skin, Fairy Lights frame, Christmas Tree emblem) at `8★` each (`+24★`, catalog `644★`), buyable only in December by the trusted clock and kept all year once owned. Awaiting real-device playtest before §22 is Locked. |
 | 2026-12-04 | **Pearl Loom v4.2.1 — December-Only Advent, Lossless Sync & Trusted Daily Clock** | **Shipped & Verified** | Advent doors closed outside December (no off-season star farming or early next-edition records); every Daily synced via lossless `dailyBestByDate` and sync caps raised to `2000` so server star totals match the device and bought cosmetics stay on other devices; `426` keeps runs queued and prompts the update; Daily date and Worker future-board guard follow the Cloudflare clock (`pearl-loom-v41`). |
 | 2026-12-04 | **Pearl Loom v4.2.2 - December Cosmetics at 24★** | **Shipped & Verified** | Peppermint, Fairy Lights and Christmas Tree raised from `8★` to `24★` each (catalog `692★`) so the set costs one Advent edition's `72★`; client and Worker prices changed together (`pearl-loom-v42`). |
+| 2026-12-06 | **Pearl Loom v4.4.0 — One-Shot Daily Stitch** | **Verified (E2E)** | One finished run per Daily: no Hint or Restart (Undo stays), finished dailies open their ranks instead of replaying, leaving mid-run is free; the client and the Worker (`ON CONFLICT DO NOTHING` for `daily:`) keep the first daily score (`pearl-loom-v46`). |

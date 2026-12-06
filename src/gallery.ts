@@ -591,6 +591,12 @@ export class EmbroideryGalleryStore {
     } else if (mode === 'daily') {
       const dateKey = meta?.seed && meta.seed > 10000000 ? meta.seed : today.keyNum;
       const dateLabel = formatDateKeyLabel(dateKey);
+      // One-shot Daily (v4.4.0): the first finished run is final, a second finish never changes the record.
+      if (this.isDailyCompleted(dateKey)) {
+        const kept = this.data.dailyHistory.find((r) => r.dateKey === dateKey);
+        const keptScore = kept ? kept.bestScore : (this.data.dailyBestByDate[String(dateKey)]?.[0] ?? 0);
+        return { previousBestScore: keptScore, isNewBest: false, starsDelta: 0 };
+      }
       if (!this.data.completedDailyDates.includes(dateLabel)) {
         this.data.completedDailyDates.push(dateLabel);
       }
@@ -973,6 +979,18 @@ export class EmbroideryGalleryStore {
 
   getDailyHistory(): readonly DailyCompletionRecord[] {
     return this.data.dailyHistory;
+  }
+
+  /**
+   * True once a Daily Stitch (`YYYYMMDD`) has been finished on this device or a synced one.
+   * Dailies are one-shot: a finished daily is view-only (no replay, no new score).
+   */
+  isDailyCompleted(dateKey: number): boolean {
+    const dk = String(dateKey);
+    return (
+      Object.prototype.hasOwnProperty.call(this.data.dailyBestByDate, dk) ||
+      this.data.dailyHistory.some((r) => r.dateKey === dateKey)
+    );
   }
 
   getRandomHistory(): readonly RandomCompletionRecord[] {

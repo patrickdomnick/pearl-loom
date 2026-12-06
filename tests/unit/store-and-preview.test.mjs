@@ -1336,3 +1336,28 @@ test('Daily Stitch date follows the Cloudflare-synced clock, not the device cloc
     eventsMod.resetServerClockForTests();
   }
 });
+
+test('One-shot Daily Stitch: isDailyCompleted flips on the first finish and a second finish never changes the record', () => {
+  installMemoryStorage();
+  const store = new EmbroideryGalleryStore();
+  assert.equal(store.isDailyCompleted(20261206), false);
+
+  const first = store.recordCompletion('daily', 0, 9_000, 2, 7, { seed: 20261206, theme: 1, grid: '6×6', pearls: 30, stitches: [] });
+  assert.equal(first.isNewBest, true);
+  assert.equal(first.previousBestScore, null);
+  assert.equal(store.isDailyCompleted(20261206), true);
+  assert.equal(store.isDailyCompleted(20261205), false);
+
+  const second = store.recordCompletion('daily', 0, 20_000, 3, 15, { seed: 20261206, theme: 1, grid: '6×6', pearls: 30, stitches: [] });
+  assert.equal(second.isNewBest, false);
+  assert.equal(second.previousBestScore, 9_000);
+  assert.equal(second.starsDelta, 0);
+  const rec = store.getDailyHistory().find((d) => d.dateKey === 20261206);
+  assert.equal(rec.bestScore, 9_000, 'the first finished run stays final');
+  assert.equal(rec.bestStars, 2);
+  assert.equal(store.getStarWallet().breakdown.daily, 2);
+
+  // A daily finished on a linked device (cloud sync) also counts as done here.
+  store.mergeCloudScores([{ boardKey: 'daily:20261204', score: 11_000, stars: 2, maxStreak: 9 }]);
+  assert.equal(store.isDailyCompleted(20261204), true);
+});

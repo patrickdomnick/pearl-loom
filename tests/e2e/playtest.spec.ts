@@ -384,8 +384,12 @@ test.describe('Pearl Loom v3.0 — iPhone 16 WebGPU Onboarding, Menus, Miniature
     }
     await page.evaluate(() => window.__GAME_TEST__!.openStartMenu());
 
-    // 7. Verify Daily Stitch Completion -> Saved into Daily Library with Miniature SVG Preview + Replay!
+    // 7. Verify Daily Stitch Completion -> Saved into Daily Library with Miniature SVG Preview (one-shot: no replay)!
     await page.locator('#btn-mode-daily').click();
+    // One-shot Daily: only Undo in the HUD (no Hint, no Restart).
+    await expect(page.locator('#btn-undo')).toBeVisible();
+    await expect(page.locator('#btn-hint')).toBeHidden();
+    await expect(page.locator('#btn-reset')).toBeHidden();
     await page.evaluate(async () => {
       window.__GAME_TEST__!.loadDaily(20261125);
       await window.__GAME_TEST__!.stepTicks(3, true);
@@ -402,6 +406,7 @@ test.describe('Pearl Loom v3.0 — iPhone 16 WebGPU Onboarding, Menus, Miniature
     const dailySolved = await page.evaluate(() => window.__GAME_TEST__!.getState());
     expect(dailySolved.phase).toBe('complete');
     expect(dailySolved.gallery.dailyHistoryCount).toBeGreaterThanOrEqual(1);
+    await expect(page.locator('#btn-replay-level')).toBeHidden();
 
     await page.evaluate(() => window.__GAME_TEST__!.openStartMenu());
     await page.locator('#btn-mode-daily-library').click();
@@ -409,6 +414,13 @@ test.describe('Pearl Loom v3.0 — iPhone 16 WebGPU Onboarding, Menus, Miniature
     await expect(page.locator('#daily-library-grid .square-level-card')).toHaveCount(1);
     await expect(page.locator('#daily-library-grid .embroidery-preview-svg')).toHaveCount(1);
     await page.screenshot({ path: path.join(RESULTS_DIR, 'daily-library.png') });
+    // A finished daily is view-only: its card opens the leaderboard (no Play button) instead of loading the board.
+    await page.locator('#daily-library-grid .square-level-card').first().click();
+    await expect(page.locator('#overlay-leaderboard')).toBeVisible();
+    await expect(page.locator('#overlay-leaderboard .lb-banner-action.is-primary')).toHaveCount(0);
+    expect((await page.evaluate(() => window.__GAME_TEST__!.getState())).phase).toBe('complete');
+    await page.locator('#btn-close-leaderboard').click();
+    await expect(page.locator('#overlay-leaderboard')).toBeHidden();
     await page.locator('#btn-close-daily-library').click();
 
     // 8. Verify Dedicated Random Studio (Seed on top, Style picker, Difficulty picker, Completed Archive!)

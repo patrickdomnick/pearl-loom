@@ -491,12 +491,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         launchEventLevel(eventId, day);
       },
       onLaunchDaily: (dateKey) => {
-        prepareRunStart(false);
-        sim.loadDaily(dateKey);
-        sheets.closeAll();
-        setScreen('playing');
-        updateHud(sim.readState(getAspect()));
-        wakeRenderer();
+        launchDailyOrShowRanks(dateKey);
       },
       onLaunchRandom: (seed, diff, theme) => {
         prepareRunStart(false);
@@ -519,7 +514,40 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
       },
     });
 
-    const loadCatalogLevelById = (levelId: number): RemoteLevelDef => {
+    // One-shot Daily Stitch (v4.4.0): a finished daily is view-only, so every way into a daily goes through here.
+    const openDailyRanks = (dateKey: number): void => {
+      const rec = gallery.getDailyHistory().find((d) => d.dateKey === dateKey) ?? null;
+      const theme = (rec ? VISUAL_THEMES[rec.theme] : undefined) ?? getDailyThemeForDateKey(dateKey);
+      leaderboardSheet.open({
+        meta: buildDailyBoardMeta(
+          dateKey,
+          formatDateKeyLabel(dateKey),
+          theme.id,
+          theme.name,
+          rec?.pearls ?? 32,
+          rec?.grid ?? '6×6',
+          rec?.star2Threshold ?? 0,
+          rec?.star3Threshold ?? 0,
+        ),
+        userRun: rec ? { score: rec.bestScore, stars: rec.bestStars, maxStreak: rec.bestMaxStreak } : null,
+        // Unfinished daily: the sheet may offer Play; finished: no onPlayLevel, so no Play button.
+        onPlayLevel: gallery.isDailyCompleted(dateKey) ? undefined : () => launchDailyOrShowRanks(dateKey),
+      });
+    };
+    const launchDailyOrShowRanks = (dateKey: number): void => {
+      if (gallery.isDailyCompleted(dateKey)) {
+        openDailyRanks(dateKey);
+        return;
+      }
+      prepareRunStart(false);
+      sim.loadDaily(dateKey);
+      sheets.closeAll();
+      setScreen('playing');
+      updateHud(sim.readState(getAspect()));
+      wakeRenderer();
+    };
+
+    const loadCatalogLevelById =(levelId: number): RemoteLevelDef => {
       const def = sheets.findCatalogLevel(levelId);
       if (def && def.stitches && def.stitches.length > 0) {
         sim.loadCustomLevel(def);
@@ -881,6 +909,11 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         hapticsEnabled: settings.hapticsEnabled,
       });
 
+      // One-shot Daily: CSS hides Hint / Restart / Replay while a daily board is loaded.
+      if (appEl && appEl.dataset.mode !== snap.mode) {
+        appEl.dataset.mode = snap.mode;
+      }
+
       const domTheme = String(snap.themeIndex);
       if (appEl && domTheme !== lastDomTheme) {
         appEl.dataset.theme = domTheme;
@@ -1012,7 +1045,9 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
             const submitGen = ++lastCompleteSubmitGen;
             const durationMs = Math.max(3000, Math.round(performance.now() - runStartedAt));
             const submitReq = lastCompleteLeaderboardReq;
-            const shouldSubmit = completionRes.isNewBest;
+            // One-shot Daily: only the first finished run is ever sent (the Worker also keeps the first daily score).
+            const shouldSubmit =
+              snap.mode === 'daily' ? completionRes.previousBestScore === null : completionRes.isNewBest;
             const lbPromise = shouldSubmit
               ? leaderboard.submitRun(
                   {
@@ -1146,7 +1181,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
       const trayFull = screenMode === 'playing' && snap.phase === 'tray_full';
       trayFullNudge?.classList.toggle('hidden', !trayFull);
       undoBtn?.classList.toggle('is-nudge', trayFull);
-      resetBtn?.classList.toggle('is-nudge', trayFull);
+      resetBtn?.classList.toggle('is-nudge', trayFull && snap.mode !== 'daily');
       if (completeModal) {
         const solved = screenMode === 'playing' && snap.phase === 'complete' && snap.flyingCount === 0;
         // Let the finished embroidery breathe before the results card covers it (tap anywhere to skip).
@@ -1479,10 +1514,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     modeDailyBtn?.addEventListener('click', () => {
       soundscape.unlock();
       soundscape.playUiTap(settings.hapticsEnabled);
-      prepareRunStart(false);
-      sim.loadDaily(getTodayDateKey().keyNum);
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
+      launchDailyOrShowRanks(getTodayDateKey().keyNum);
     });
     modeDailyLibraryBtn?.addEventListener('click', () => {
       soundscape.unlock();
@@ -1537,32 +1569,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     dailyLibRanksBtn?.addEventListener('click', () => {
       soundscape.unlock();
       soundscape.playUiTap(settings.hapticsEnabled);
-      const today = getTodayDateKey();
-      const dailyTheme = getDailyThemeForDateKey(today.keyNum);
-      const todayRec = gallery.getDailyHistory().find((d) => d.dateKey === today.keyNum) ?? null;
-      leaderboardSheet.open({
-        meta: buildDailyBoardMeta(
-          today.keyNum,
-          today.label,
-          dailyTheme.id,
-          dailyTheme.name,
-          todayRec?.pearls ?? 32,
-          todayRec?.grid ?? '6×6',
-          todayRec?.star2Threshold ?? 0,
-          todayRec?.star3Threshold ?? 0,
-        ),
-        userRun: todayRec
-          ? { score: todayRec.bestScore, stars: todayRec.bestStars, maxStreak: todayRec.bestMaxStreak }
-          : null,
-        onPlayLevel: () => {
-          prepareRunStart(false);
-          sim.loadDaily(today.keyNum);
-          sheets.closeAll();
-          setScreen('playing');
-          updateHud(sim.readState(getAspect()));
-          wakeRenderer();
-        },
-      });
+      openDailyRanks(getTodayDateKey().keyNum);
     });
 
     completeRankEls.expandBtn?.addEventListener('click', () => {
@@ -1578,12 +1585,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     dailyLibPlayTodayBtn?.addEventListener('click', () => {
       soundscape.unlock();
       soundscape.playUiTap(settings.hapticsEnabled);
-      prepareRunStart(false);
-      sim.loadDaily(getTodayDateKey().keyNum);
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      launchDailyOrShowRanks(getTodayDateKey().keyNum);
     });
 
     seedForm?.addEventListener('submit', (e) => {
@@ -1743,6 +1745,9 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     // Gameplay controls
     const handleUndo = () => {
       soundscape.unlock();
+      // A finished daily is final: no undoing back into it for a second finish.
+      const undoSnap = sim.readState(getAspect());
+      if (undoSnap.mode === 'daily' && undoSnap.phase === 'complete') return;
       lastUserTapAt = performance.now();
       sim.undo();
       updateHud(sim.readState(getAspect()));
@@ -1750,7 +1755,9 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     };
     const handleReset = () => {
       soundscape.unlock();
-      if (sim.readState(getAspect()).phase === 'complete') {
+      const resetSnap = sim.readState(getAspect());
+      if (resetSnap.mode === 'daily') return; // One-shot Daily: no Restart / Replay.
+      if (resetSnap.phase === 'complete') {
         confirmPendingCompleteName();
       }
       lastUserTapAt = performance.now();
@@ -1765,6 +1772,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     };
     const handleHint = () => {
       soundscape.unlock();
+      if (sim.readState(getAspect()).mode === 'daily') return; // One-shot Daily: no Hint.
       lastUserTapAt = performance.now();
       soundscape.playUiTap(settings.hapticsEnabled);
       sim.hint();

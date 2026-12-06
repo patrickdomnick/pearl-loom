@@ -35,7 +35,7 @@
 ## 4. Modes & Content (`Locked`)
 
 - **Journey**: 4 campaigns (Jewel, Neon, Pop, Prism) × 55 = **220 curated levels** in `public/levels.json`, 11 sawtooth tiers (`5×5`→`8×8`, `.1` breather shapes, gentle special debuts, Tier 11 `8×8 HARDCORE` L51–55). Sequential unlock per campaign.
-- **Daily Stitch**: one seeded board per local date (read from the Cloudflare-synced trusted clock, like Advent) (themes rotate across the 4 core worlds) + **Daily Library** of past dailies (UI keeps 90).
+- **Daily Stitch**: one seeded board per local date (read from the Cloudflare-synced trusted clock, like Advent) (themes rotate across the 4 core worlds) + **Daily Library** of past dailies (UI keeps 90). **One-shot**: one finished run per day, no Hint or Restart (Undo allowed), leaving mid-run is free; finished dailies are view-only (ranks, no replay) and the client and Worker keep the first daily score.
 - **Random Studio** (seed + style + difficulty `Easy 5×5`→`Extreme 8×8`) and **Custom** builder (size, colors, specials, style). Both grant `0★`.
 - **Winter Advent** (`sim/events.go`, theme 4): **December-only**. 24 doors, Day N opens Dec N by the Cloudflare-synced trusted clock (`src/events.ts`); outside December it is hidden and every door is closed. Yearly edition keys `event:christmas-<YYYY>:<day>`; the Worker refuses daily/event boards that haven't opened in any timezone yet.
 - **Onboarding**: first launch plays the 3D unravel intro into tutorial Level 1 (3 coach tooltips) and a scoring debrief; replayable from Settings.

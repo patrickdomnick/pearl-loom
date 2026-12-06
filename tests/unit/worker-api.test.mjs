@@ -986,3 +986,38 @@ test('GET /api/boards ranks a player outside the top 50 with correct neighbours 
   assert.equal(board.data.rivalBelow.score, 14100);
   assert.equal(board.data.nextRankGap, 50);
 });
+
+test('One-shot Daily Stitch: the first finished daily score is final on submit and sync, curated boards still keep the best', async () => {
+  const { db, d1 } = createSqliteD1();
+  const env = { DB: d1, ALLOWED_ORIGINS: 'https://pearl-loom.neuenfeldt.dev' };
+  const auth = await reqJson(env, 'POST', '/api/auth/anon', {
+    body: { displayName: 'OnceLoom', platform: 'ios-pwa' },
+  });
+  assert.equal(auth.status, 201);
+  const submit = async (boardKey, score) => {
+    db.prepare(`UPDATE users SET last_submit_ms = 0 WHERE user_id = ?1`).run(auth.data.userId);
+    return reqJson(env, 'POST', '/api/scores', {
+      token: auth.data.token,
+      body: { boardKey, score, stars: 2, maxStreak: 10, cleanPct: 90, durationMs: 20_000 },
+    });
+  };
+  const rowScore = (boardKey) =>
+    db.prepare(`SELECT score FROM scores WHERE board_key = ?1 AND user_id = ?2`).get(boardKey, auth.data.userId).score;
+
+  assert.equal((await submit('daily:20261201', 12_000)).status, 200);
+  assert.equal((await submit('daily:20261201', 18_000)).status, 200);
+  assert.equal(rowScore('daily:20261201'), 12_000, 'a second daily submit never raises the first score');
+
+  const sync = await reqJson(env, 'POST', '/api/me/sync', {
+    token: auth.data.token,
+    body: { scores: [{ boardKey: 'daily:20261201', score: 30_000, stars: 3, maxStreak: 20 }] },
+  });
+  assert.equal(sync.status, 200);
+  assert.equal(rowScore('daily:20261201'), 12_000, 'sync cannot overwrite a finished daily either');
+
+  assert.equal((await submit('curated:0', 12_000)).status, 200);
+  assert.equal((await submit('curated:0', 18_000)).status, 200);
+  assert.equal(rowScore('curated:0'), 18_000, 'campaign boards keep Highest Score Wins');
+
+  db.close();
+});
