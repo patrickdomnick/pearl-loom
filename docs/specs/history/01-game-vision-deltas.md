@@ -169,13 +169,13 @@ Informed by real-device standalone PWA playtesting of v2.6:
    - Load JSON levels dynamically into WASM via a zero-alloc flat staging buffer (`sim_custom_level_ptr` / `sim_load_custom_level`) so new or updated levels can be pushed to the server without rebuilding or updating the app binary.
    - Gallery UI, Chapter counts, and Journey progression react dynamically to the loaded catalog.
 5. **200-Level 4-Campaign Architecture Plan (Plan Only — Not Yet Built)**:
-   - Captured in [`docs/specs/03-campaign-200-plan.md`](../03-campaign-200-plan.md) for review before authoring all 200 levels.
+   - Captured in [`docs/specs/history/03-campaign-200-plan.md`](03-campaign-200-plan.md) for review before authoring all 200 levels.
 
 ---
 
 ## 9. Pearl Loom v2.8 Design Delta — Campaign Testrun (`Status: Locked`)
 
-Validating the core **4-Campaign Progressive Philosophy** before generating the full 200-level catalog (see [`docs/specs/03-campaign-200-plan.md`](../03-campaign-200-plan.md)):
+Validating the core **4-Campaign Progressive Philosophy** before generating the full 200-level catalog (see [`docs/specs/history/03-campaign-200-plan.md`](03-campaign-200-plan.md)):
 
 1. **4 Independent Campaigns × 13 Levels = 52 Curated Levels (Testrun)**:
    - All 4 themed campaigns (**Jewel Atelier**, **Cyber Arcade**, **Pop Studio**, **Cathedral Glass**) are unlocked from Day 1 with independent progress.
@@ -541,3 +541,4 @@ Bug-fix release from the 2026-12-04 project review:
 | 2026-12-04 | **Pearl Loom v4.2.1 — December-Only Advent, Lossless Sync & Trusted Daily Clock** | **Shipped & Verified** | Advent doors closed outside December (no off-season star farming or early next-edition records); every Daily synced via lossless `dailyBestByDate` and sync caps raised to `2000` so server star totals match the device and bought cosmetics stay on other devices; `426` keeps runs queued and prompts the update; Daily date and Worker future-board guard follow the Cloudflare clock (`pearl-loom-v41`). |
 | 2026-12-04 | **Pearl Loom v4.2.2 - December Cosmetics at 24★** | **Shipped & Verified** | Peppermint, Fairy Lights and Christmas Tree raised from `8★` to `24★` each (catalog `692★`) so the set costs one Advent edition's `72★`; client and Worker prices changed together (`pearl-loom-v42`). |
 | 2026-12-06 | **Pearl Loom v4.4.0 — One-Shot Daily Stitch** | **Verified (E2E)** | One finished run per Daily: no Hint or Restart (Undo stays), finished dailies open their ranks instead of replaying, leaving mid-run is free; the client and the Worker (`ON CONFLICT DO NOTHING` for `daily:`) keep the first daily score (`pearl-loom-v46`). |
+| 2026-12-06 | **Pearl Loom v4.4.1 — Maintenance: Run-Start Helper & Doc Refresh** | **Verified (E2E)** | No gameplay change. `src/main.ts` starts every run through one `startRun()` helper (10 copies of the same sequence removed; the Journey button now also closes open sheets) and one `uiTap()` helper; the HUD score uses the app locale (`formatNumber`) instead of the device locale. README ABI size fixed (`1,320` floats), REPO_MAP lists every source file, the superseded 200-level plan moved to `history/`, E2E time updated to ~3–4 min (`pearl-loom-v47`). |

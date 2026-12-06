@@ -19,7 +19,7 @@ A relaxing, zero-timer, zero-stress single-screen mobile craft puzzle built for 
 - **Final-Color Victory Rush & Optimal Hints**: Automatic upbeat victory lap with zero-error tap-to-queue auto-resolve when 1 color remains; iterative-deepening minimum-tray-cost Hint solver; unlimited Undo.
 - **Continuous 24-Hour Solar Lighting & Procedural Soundscape**: Smooth real-world solar drift + zero-asset generative pentatonic Web Audio & native iOS Taptic feedback.
 - **Seasonal Events & Live Global Leaderboards**: Time-gated **Winter Advent** (24 daily levels) + global per-board rankings backed by a **Cloudflare Worker + D1** edge API (`level_bounds` anti-cheat validation, 5 calibrated AI rivals across 244 boards, and Safari-native `PL-XXXX-XX` single-use cross-device Sync Codes).
-- **iPhone 16 Battery & Architecture Optimized**: True 0-FPS event-driven idle loop, WebGPU `device.lost` recovery, streaming WASM instantiation, and `1,256`-float zero-allocation linear-memory ABI verified by fail-fast contract guards.
+- **iPhone 16 Battery & Architecture Optimized**: True 0-FPS event-driven idle loop, WebGPU `device.lost` recovery, streaming WASM instantiation, and `1,320`-float zero-allocation linear-memory ABI verified by fail-fast contract guards.
 
 ## Architecture
 

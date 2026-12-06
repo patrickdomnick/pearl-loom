@@ -359,6 +359,22 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
       lastPoppedScore = 0;
       syncSeasonalAudioMode();
     };
+    /** Shared start of every run: reset run state, load the board, close sheets, show the HUD (setScreen wakes the renderer). */
+    const startRun = (
+      load: () => void,
+      eventCtx: { eventId: string; editionYear: number; day: number } | null = null,
+    ): void => {
+      prepareRunStart(false, eventCtx);
+      load();
+      sheets.closeAll();
+      setScreen('playing');
+      updateHud(sim.readState(getAspect()));
+    };
+    /** Unlocks audio on the first gesture and plays the UI tap (sound + haptic). */
+    const uiTap = (): void => {
+      soundscape.unlock();
+      soundscape.playUiTap(settings.hapticsEnabled);
+    };
 
     const getAvatarProfile = () => {
       const loadout = gallery.getAvatarLoadout();
@@ -480,12 +496,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         wakeRenderer();
       },
       onLaunchCurated: (levelId) => {
-        prepareRunStart(false);
-        loadCatalogLevelById(levelId);
-        sheets.closeAll();
-        setScreen('playing');
-        updateHud(sim.readState(getAspect()));
-        wakeRenderer();
+        startRun(() => loadCatalogLevelById(levelId));
       },
       onLaunchEventLevel: (eventId, day) => {
         launchEventLevel(eventId, day);
@@ -494,20 +505,10 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         launchDailyOrShowRanks(dateKey);
       },
       onLaunchRandom: (seed, diff, theme) => {
-        prepareRunStart(false);
-        sim.loadMandala(seed, diff, theme);
-        sheets.closeAll();
-        setScreen('playing');
-        updateHud(sim.readState(getAspect()));
-        wakeRenderer();
+        startRun(() => sim.loadMandala(seed, diff, theme));
       },
       onLaunchCustom: (opts) => {
-        prepareRunStart(false);
-        sim.loadCustomGenerated(opts);
-        sheets.closeAll();
-        setScreen('playing');
-        updateHud(sim.readState(getAspect()));
-        wakeRenderer();
+        startRun(() => sim.loadCustomGenerated(opts));
       },
       onOpenLeaderboard: (req) => {
         leaderboardSheet.open(req);
@@ -539,12 +540,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         openDailyRanks(dateKey);
         return;
       }
-      prepareRunStart(false);
-      sim.loadDaily(dateKey);
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      startRun(() => sim.loadDaily(dateKey));
     };
 
     const loadCatalogLevelById =(levelId: number): RemoteLevelDef => {
@@ -573,16 +569,13 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
         return;
       }
       const editionYear = getEventEditionYear(trustedNow);
-      prepareRunStart(false, { eventId: ev.id, editionYear, day: lvl.id });
-      if (lvl.stitches && lvl.stitches.length > 0) {
-        sim.loadCustomLevel({ ...lvl, isEvent: true });
-      } else {
-        sim.loadEventLevel(0, Math.max(0, lvl.id - 1));
-      }
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      startRun(() => {
+        if (lvl.stitches && lvl.stitches.length > 0) {
+          sim.loadCustomLevel({ ...lvl, isEvent: true });
+        } else {
+          sim.loadEventLevel(0, Math.max(0, lvl.id - 1));
+        }
+      }, { eventId: ev.id, editionYear, day: lvl.id });
     };
 
     const openEventsSheet = (): void => {
@@ -777,8 +770,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     };
 
     const openInstallGuide = async (): Promise<void> => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       if (installCtrl.canTriggerNativeInstall()) {
         await installCtrl.triggerNativeInstall();
         return;
@@ -854,19 +846,16 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     const launchCustomFromPrefs = (): void => {
       const prefs = gallery.getCustomPrefs();
-      prepareRunStart(false);
-      sim.loadCustomGenerated({
-        seed: generateRandomSeed(),
-        theme: prefs.theme,
-        cols: prefs.cols,
-        rows: prefs.rows,
-        colorCount: prefs.colorCount,
-        specialMask: customPrefsToMask(prefs),
-      });
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      startRun(() =>
+        sim.loadCustomGenerated({
+          seed: generateRandomSeed(),
+          theme: prefs.theme,
+          cols: prefs.cols,
+          rows: prefs.rows,
+          colorCount: prefs.colorCount,
+          specialMask: customPrefsToMask(prefs),
+        }),
+      );
     };
 
     const triggerScorePop = (): void => {
@@ -1453,8 +1442,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     // Intro, Tooltip, Update Banner, Settings & Menu wiring
     applyUpdateBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       if (applyUpdateBtn) {
         applyUpdateBtn.disabled = true;
         applyUpdateBtn.textContent = 'Updating…';
@@ -1462,87 +1450,71 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
       void updateMgr.applyUpdate();
     });
     dismissUpdateBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       updateBannerDismissed = true;
       syncUpdateBanner();
     });
     introSkipBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       finishIntroIntoTutorial(true);
     });
     tooltipDismissBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       coach.dismiss();
     });
     settingsInstallBtn?.addEventListener('click', () => void openInstallGuide());
     closeInstallBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       sheets.closeAll();
       syncUpdateBanner();
       wakeRenderer();
     });
     replayTutorialBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       gallery.resetOnboardingForReplay();
       startFirstLoadIntro();
     });
 
     modeSeasonalBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       openEventsSheet();
     });
     settingsEventsBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       openEventsSheet();
     });
     modeJourneyBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
-      prepareRunStart(false);
+      uiTap();
       const selCh = sheets.getCampaignById(gallery.getSelectedCampaign());
-      loadCatalogLevelById(gallery.getCampaignFrontierLevel(selCh.levelIds));
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
+      startRun(() => loadCatalogLevelById(gallery.getCampaignFrontierLevel(selCh.levelIds)));
     });
     modeDailyBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       launchDailyOrShowRanks(getTodayDateKey().keyNum);
     });
     modeDailyLibraryBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       sheets.renderDailyLibraryUi();
       sheets.closeAll();
       sheets.dailyLibrarySheet?.classList.remove('hidden');
       syncUpdateBanner();
     });
     modeRandomBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       sheets.renderRandomStudioUi();
       sheets.closeAll();
       sheets.randomSheet?.classList.remove('hidden');
       syncUpdateBanner();
     });
     modeCustomBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       sheets.renderCustomBuilderUi();
       sheets.closeAll();
       sheets.customSheet?.classList.remove('hidden');
       syncUpdateBanner();
     });
     menuGalleryBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       sheets.closeAll();
       sheets.gallerySheet?.classList.remove('hidden');
       sheets.renderGalleryUi();
@@ -1567,15 +1539,13 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     }
 
     dailyLibRanksBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       openDailyRanks(getTodayDateKey().keyNum);
     });
 
     completeRankEls.expandBtn?.addEventListener('click', () => {
       if (!lastCompleteLeaderboardReq) return;
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       leaderboardSheet.open({
         meta: lastCompleteLeaderboardReq.meta,
         userRun: lastCompleteLeaderboardReq.userRun,
@@ -1583,58 +1553,43 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     });
 
     dailyLibPlayTodayBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       launchDailyOrShowRanks(getTodayDateKey().keyNum);
     });
 
     seedForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const parsedSeed = parseSeedInput(customSeedInput?.value ?? '');
       if (customSeedInput) customSeedInput.value = String(parsedSeed);
-      prepareRunStart(false);
-      sim.loadMandala(parsedSeed, gallery.getSeedDifficulty(), gallery.getRandomStylePref());
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      startRun(() => sim.loadMandala(parsedSeed, gallery.getSeedDifficulty(), gallery.getRandomStylePref()));
     });
 
     startRandomBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
-      prepareRunStart(false);
-      sim.loadMandala(gallery.nextMandalaSeed(), gallery.getSeedDifficulty(), gallery.getRandomStylePref());
-      sheets.closeAll();
-      setScreen('playing');
-      updateHud(sim.readState(getAspect()));
-      wakeRenderer();
+      uiTap();
+      startRun(() =>
+        sim.loadMandala(gallery.nextMandalaSeed(), gallery.getSeedDifficulty(), gallery.getRandomStylePref()),
+      );
     });
 
     startCustomBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       launchCustomFromPrefs();
     });
 
     menuProfileBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       boutiqueSheet.open();
     });
     completeStarsEarnedEl?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       boutiqueSheet.open();
     });
     menuSettingsIconBtn?.addEventListener('click', openSettings);
     settingsBtn?.addEventListener('click', openSettings);
 
     homeBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       coach.setTutorialActive(false);
       sheets.closeAll();
       sheets.renderGalleryUi();
@@ -1659,22 +1614,19 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     completeNameInput?.addEventListener('blur', resetSafariViewportScroll);
     completeNameRerollBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       if (completeNameInput) {
         completeNameInput.value = generateRandomPlayerName();
       }
     });
     completeNameForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       confirmPendingCompleteName();
     });
 
     completeMenuBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       confirmPendingCompleteName();
       coach.setTutorialActive(false);
       sheets.closeAll();
@@ -1707,8 +1659,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     // Settings Lighting & Audio controls
     solarAutoBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const nextMode = settings.timeMode === 'auto' ? 'manual' : 'auto';
       settings = gallery.updateSettings({ timeMode: nextMode, manualHour: getEffectiveHours() });
       syncClock();
@@ -1780,8 +1731,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
       wakeRenderer();
     };
     const handleNextPattern = () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       confirmPendingCompleteName();
       const snap = sim.readState(getAspect());
       if (snap.mode === 'event' && activeEventContext) {
@@ -1857,8 +1807,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     settingsNameForm?.addEventListener('submit', (e) => {
       e.preventDefault();
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const clean = gallery.setPlayerName(settingsNameInput?.value ?? '');
       void leaderboard.syncDisplayName(clean);
       updateSyncUi();
@@ -1924,8 +1873,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     };
 
     syncNowBtn?.addEventListener('click', async () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       if (syncNowBtn) syncNowBtn.disabled = true;
       setSyncFeedback(t('settings.syncingMsg'), false);
       leaderboard.resetCircuitBreaker();
@@ -1955,8 +1903,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     });
 
     syncGenCodeBtn?.addEventListener('click', async () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       if (syncGenCodeBtn) syncGenCodeBtn.disabled = true;
       setSyncFeedback(t('settings.syncGenerating'), false);
       leaderboard.resetCircuitBreaker();
@@ -1975,8 +1922,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     });
 
     syncCopyCodeBtn?.addEventListener('click', async () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const code = syncCodeValue?.textContent?.trim() ?? '';
       if (!code) return;
       try {
@@ -1989,8 +1935,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
 
     syncLinkForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const rawCode = syncCodeInput?.value.trim() ?? '';
       if (!rawCode) {
         setSyncFeedback(t('settings.syncEnterCode'), true);
@@ -2039,8 +1984,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     });
 
     syncUnlinkBtn?.addEventListener('click', () => {
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       leaderboard.unlinkDevice();
       syncCodeBox?.classList.add('hidden');
       setSyncFeedback(t('settings.syncUnlinked'), false);
@@ -2082,8 +2026,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
     feedbackMessageInput?.addEventListener('blur', resetSafariViewportScroll);
     feedbackForm?.addEventListener('submit', async (e) => {
       e.preventDefault();
-      soundscape.unlock();
-      soundscape.playUiTap(settings.hapticsEnabled);
+      uiTap();
       const message = (feedbackMessageInput?.value ?? '').trim();
       if (message.length < 5) {
         setFeedbackStatus(t('settings.feedbackTooShort'), true);
@@ -2287,14 +2230,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
             userRun: done
               ? { score: done.bestScore, stars: done.bestStars, maxStreak: done.bestMaxStreak }
               : null,
-            onPlayLevel: () => {
-              prepareRunStart(false);
-              loadCatalogLevelById(lvl.id);
-              sheets.closeAll();
-              setScreen('playing');
-              updateHud(sim.readState(getAspect()));
-              wakeRenderer();
-            },
+            onPlayLevel: () => startRun(() => loadCatalogLevelById(lvl.id)),
           });
           return;
         }
@@ -2413,7 +2349,7 @@ function withSimStarTargets<T extends { star2Threshold?: number; star3Threshold?
           Math.abs(diff) <= (rushNow ? 75 : 35) || liveScore < displayedScore
             ? liveScore
             : displayedScore + Math.ceil(diff * (rushNow ? 0.65 : 0.35));
-        if (scoreEl) scoreEl.textContent = displayedScore.toLocaleString();
+        if (scoreEl) scoreEl.textContent = formatNumber(displayedScore);
       }
 
       const activeMotion = sim.isAnimating() || needsImmediateRender;

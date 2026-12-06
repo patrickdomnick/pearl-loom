@@ -5,7 +5,7 @@ Read this only when releasing, deploying, touching CI, or changing levels. Day-t
 ## Releasing
 - Bump `package.json` `"version"` to `X.Y.Z` **and** `CACHE_NAME` in `public/sw.js` (`pearl-loom-vN`, +1) in the same change, so installed PWAs flush stale WASM/bundles.
 - `pnpm check:contracts` Check #8 fails if `package.json` lags behind a `v*.*.*` git tag or mismatches a tagged `HEAD`.
-- Pushing a `v*.*.*` tag runs `.github/workflows/release.yml`, which verifies tag ↔ `package.json` parity and publishes the GitHub Release. Cloud sandboxes can't push tags; Patrick tags releases.
+- Pushing a `v*.*.*` tag runs `.github/workflows/release.yml`, which verifies tag ↔ `package.json` parity and publishes the GitHub Release. Local sessions tag `vX.Y.Z` (annotated, "Pearl Loom vX.Y.Z") on the verified release commit when they push `main`; cloud sandboxes can't push tags, so Patrick tags those.
 
 ## Deploys (automatic on push to `main`)
 - `.github/workflows/deploy-pages.yml` publishes the PWA to GitHub Pages at **https://pearl-loom.neuenfeldt.dev** (custom domain via `public/CNAME`).

@@ -1,7 +1,7 @@
 # Spec 02 — Autonomous AI E2E Verification & Playtest Contract
 
 - **Status**: `Locked`
-- **Last Updated**: 2026-12-04
+- **Last Updated**: 2026-12-06
 
 ---
 
@@ -29,6 +29,7 @@ The typed contract lives in `src/testBridge.ts` (`GameTestBridge`); extend it, n
 1. **Onboarding, Menus & Full Gameplay**:
    - First-load 3D unravel intro, tutorial tooltips & scoring guide, Start Menu, theme-synced Level Select (tier pills, star borders, hardcore tier), Daily Library, Random Studio, Custom Builder & archive, special pearl tooltips, leaderboard sheets, Sync settings, German locale, and the in-app update banner.
    - Gameplay: blocked tile taps produce causal blocker feedback without removing the tile, direct stitches build `streak`/`multiplier` and `score`, Undo & Hint work, line-clear trails render, and boards are solved autonomously via real pointer taps until `phase === 'complete'` with progress persisting across `page.reload()`.
+   - One-shot Daily Stitch (v4.4.0): a daily shows Undo but no Hint/Restart, the finished daily hides Replay, and tapping its Daily Library card opens the leaderboard without a Play button or reloading the board.
    - Canvas luminance-contrast & chromatic-saturation pixel audits across the campaign worlds.
 2. **Seasonal Winter Advent**: December 1–24 gating via `setCalendarDateOverride`, the Christmas WebGPU world, festive music, event leaderboard, and the off-season archive.
 3. **Pearl Boutique**: Start Menu profile pill, star awards, try-on preview, star purchase, and the custom leaderboard avatar.

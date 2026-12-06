@@ -27,7 +27,7 @@ Pearl Loom: a single-screen, WebGPU-raytraced mobile puzzle game for **iPhone 16
 - `pnpm dev` serves a hot-reloading build on **:5173** (Vite also rebuilds `sim/**/*.go` → `public/game.wasm`). E2E uses `pnpm preview` on **:4173**, so both can run at once.
 - **Fast loop while editing**: `pnpm check:contracts` (< 100 ms: Go/TS/WGSL ABI parity, WGSL reserved words, `toLinear`, no tile spoiler flags, relative PWA paths, catalog/price and version parity). Run a single unit test with `node --test --test-name-pattern "<name>" tests/unit/<file>.test.mjs`.
 - **`pnpm verify:fast`** = everything except the browser playtests: contracts → `test:go` → `test:unit` → `build:wasm` (size budget) → `typecheck` → `vite build`.
-- **`pnpm verify`** = `verify:fast` + `pnpm test:e2e` (Playwright iPhone 16 emulation, WebGPU, pixel contrast/saturation audits, zero console/page/HTTP/WebGPU errors, full autonomous gameplay; ~2–3 min). This is the definition of done.
+- **`pnpm verify`** = `verify:fast` + `pnpm test:e2e` (Playwright iPhone 16 emulation, WebGPU, pixel contrast/saturation audits, zero console/page/HTTP/WebGPU errors, full autonomous gameplay; ~3–4 min). This is the definition of done.
 - **Cloud containers**: Go downloads from go.dev may be blocked (`scripts/setup-env.sh` falls back to the Go module proxy). Headless Chromium there has no GPU, so E2E only works with the Linux `--use-angle=vulkan` flag and a Playwright browser matching the pinned version. If E2E can't run, run `pnpm verify:fast` and **say plainly that E2E was not run**. Don't re-run a gate you know can't pass.
 - Look at screenshots in `test-results/` only when the change is visual, and only the ones that cover it.
 
