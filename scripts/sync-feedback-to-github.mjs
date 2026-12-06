@@ -177,7 +177,7 @@ export function buildGrowthComment(row) {
   ].join('\n');
 }
 
-function discoverDatabaseId() {
+export function discoverDatabaseId() {
   try {
     const toml = fs.readFileSync(path.join(ROOT, 'workers/leaderboard/wrangler.toml'), 'utf8');
     const m = toml.match(/database_id\s*=\s*"([^"]+)"/);
@@ -187,7 +187,7 @@ function discoverDatabaseId() {
   }
 }
 
-async function queryD1(accountId, databaseId, token, sql, params = []) {
+export async function queryD1(accountId, databaseId, token, sql, params = []) {
   const resp = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${encodeURIComponent(accountId)}/d1/database/${encodeURIComponent(databaseId)}/query`,
     {

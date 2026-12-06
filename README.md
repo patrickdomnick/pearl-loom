@@ -1,5 +1,8 @@
 # Pearl Loom — Raytraced Pearl Embroidery & Untangle Puzzle
 
+[![Daily players](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpatrickdomnick%2Fpearl-loom%2Fstats%2Fbadges%2Factive-today.json)](https://github.com/patrickdomnick/pearl-loom/issues?q=label%3Aplayer-stats)
+[![Registered players](https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Fpatrickdomnick%2Fpearl-loom%2Fstats%2Fbadges%2Fplayers.json)](https://github.com/patrickdomnick/pearl-loom/issues?q=label%3Aplayer-stats)
+
 A relaxing, zero-timer, zero-stress single-screen mobile craft puzzle built for **iPhone 16 (Safari 26+ standalone PWA)**, powered by **TinyGo WebAssembly (`~165 KB` raw / `~80 KB` gzip)**, **WebGPU (WGSL) real-time raytracing**, and **zero-asset procedural Web Audio**.
 
 ## Live HTTPS PWA (GitHub Pages)

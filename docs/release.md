@@ -22,3 +22,8 @@ Read this only when releasing, deploying, touching CI, or changing levels. Day-t
 
 ## Hygiene
 - Never commit `node_modules/`, `dist/`, `test-results/` or the generated `public/game.wasm`.
+
+## Player stats
+- `.github/workflows/player-stats.yml` runs `scripts/player-stats.mjs` at 23:55 Europe/Berlin (two UTC crons; the script skips the off-season one and fills a missed day if a run is late). Manual `workflow_dispatch` refreshes the badges and the Issue with "today so far" without touching history.
+- Read-only D1 queries (`assertReadOnlySql`), aggregate counts only (the repo is public), AI rivals (`ai-player-*`) excluded. **Active** = `device_tokens.last_seen_at` in the Berlin day (overwritten on each visit, hence the 23:55 snapshot); **registered** = 5 or more synced boards.
+- Output: `badges/*.json` (shields.io endpoint badges in the README) and `history.json` (90 days) on the orphan `stats` branch, which triggers no deploy; the body of the Issue labelled `player-stats` is rewritten nightly (pin it once by hand). Local dry run: `node scripts/player-stats.mjs --dry-run`.

@@ -54,6 +54,7 @@
 - **Pearl Boutique** (`src/cosmetics.ts`, `src/ui/boutiqueSheet.ts`): 3-slot avatar (Skin, Frame, Emblem), 39 unlockables totaling **692★**. 3 seasonal items (`24★` each, one Advent edition's `72★` for the set) are buyable only in December and kept all year (`Prototyping`, history §22).
 - **Leaderboards**: Cloudflare Worker + D1 (`workers/leaderboard/`), anonymous device tokens + 8-char Sync Code linking, server bounds per board, Highest-Score-Wins CRDT sync of every board (dailies kept losslessly in `dailyBestByDate`, up to 2,000 per sync) so server star totals match the device for cosmetics checks, offline outbox (runs stay queued on `426`), 5 calibrated AI players (Linnea M. 3★ … Pippin 1★) on every campaign and Advent board. Clients below `4.0.0` get `426` on writes.
 - **Telemetry**: client crashes → `POST /api/client-error` → deduped D1 rows → daily GitHub `crash` issues ([spike](./spikes/client-error-telemetry.md)).
+- **Player stats**: a 23:55 Berlin snapshot of read-only D1 aggregates (active today, new/returning, registered = ≥ 5 synced boards, 7/30-day active, crash/feedback counts, linked devices, top paid cosmetics; AI rivals excluded) → README badges + `history.json` on the `stats` branch + one rewritten `player-stats` Issue. Counts only, never names (public repo). See `docs/release.md`.
 
 ## 7. Tech Contracts (pointers)
 
