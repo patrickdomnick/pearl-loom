@@ -36,7 +36,7 @@ Pearl Loom: a single-screen, WebGPU-raytraced mobile puzzle game for **iPhone 16
 - **No WGSL reserved identifiers** (`meta`, `ref`, `self`, `type`, `using`, …).
 - **DOM animations never wake the GPU loop**: HUD tickers update DOM only; `stepTicks` and `rAF` are serialized with `frameInFlight`.
 - **No visual spoilers**: never encode solvability in resting tile GPU flags; causal feedback only on tap or explicit Hint.
-- **Releases** bump `package.json` version **and** `CACHE_NAME` in `public/sw.js` together. Details: [`docs/release.md`](docs/release.md).
+- **Releases are automated** via Release Please: write Conventional Commits (`feat:`, `fix:`, `perf:`, `chore:`, etc.) and do **not** manually bump `package.json`, `public/sw.js` `CACHE_NAME`, `workers/leaderboard/package.json`, or git tags. Details: [`docs/release.md`](docs/release.md).
 
 ## 4. Autonomous Playtest Contract
 
@@ -44,7 +44,7 @@ Keep `window.__GAME_TEST__` (`src/testBridge.ts`) backward-compatible: extend, n
 
 ## 5. Git & Releases (solo project)
 
-- **Local sessions with Patrick**: commit each verified step straight to `main` with a small, focused message; push `main` when ready to release or to test on a real iPhone over HTTPS.
+- **Local sessions with Patrick**: commit each verified step straight to `main` with a small, focused Conventional Commit message (`feat:`, `fix:`, `perf:`, `chore:`, `docs:`, `ci:`, `test:`); push `main` when ready to test on a real iPhone over HTTPS or feed the automated Release PR.
 - **Cloud / remote agent sessions**: work on the branch you were given, open a PR, and let Patrick merge. Pushing to `main` deploys to production.
 - Release, deploy (GitHub Pages + Cloudflare Worker/D1), Dependabot and portability rules: [`docs/release.md`](docs/release.md). Read it before releasing, touching `.github/workflows/`, or changing levels.
 - Never commit `node_modules/`, `dist/`, `test-results/` or `public/game.wasm`. Preserve comments, ADRs and spec history; record why an experiment was kept or cut.

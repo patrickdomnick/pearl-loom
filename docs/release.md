@@ -2,10 +2,25 @@
 
 Read this only when releasing, deploying, touching CI, or changing levels. Day-to-day rules live in `AGENTS.md`.
 
-## Releasing
-- Bump `package.json` `"version"` to `X.Y.Z` **and** `CACHE_NAME` in `public/sw.js` (`pearl-loom-vN`, +1) in the same change, so installed PWAs flush stale WASM/bundles.
-- `pnpm check:contracts` Check #8 fails if `package.json` lags behind a `v*.*.*` git tag or mismatches a tagged `HEAD`.
-- Pushing a `v*.*.*` tag runs `.github/workflows/release.yml`, which verifies tag ↔ `package.json` parity and publishes the GitHub Release. Local sessions tag `vX.Y.Z` (annotated, "Pearl Loom vX.Y.Z") on the verified release commit when they push `main`; cloud sandboxes can't push tags, so Patrick tags those.
+## Releasing (Automated via Release Please)
+- Releases are automated by **Release Please** (`.github/workflows/release.yml` + `release-please-config.json` + `.release-please-manifest.json`), driven by [Conventional Commits](https://www.conventionalcommits.org/) on `main`:
+  - `feat:` → minor bump (`X.Y.0`) under **Features**
+  - `fix:`, `perf:`, `revert:` → patch bump (`X.Y.Z`) under **Bug Fixes** / **Performance Improvements** / **Reverts**
+  - `feat!:` / `fix!:` or a `BREAKING CHANGE:` footer → major bump (`X.0.0`)
+  - `chore:`, `docs:`, `test:`, `ci:`, `refactor:`, `style:`, `build:` → hidden from release notes and do not trigger a release on their own
+  - To force an explicit version, add a `Release-As: X.Y.Z` commit footer.
+- **Files updated automatically by the Release PR** (do not bump these manually):
+  - `package.json` (`"version"`, which Vite injects into `__APP_VERSION__` and `dist/version.json` at build time)
+  - `workers/leaderboard/package.json` (`"version"`)
+  - `public/sw.js` (`CACHE_NAME = 'pearl-loom-vX.Y.Z'; // x-release-please-version`, flushing stale iOS PWA caches)
+  - `.release-please-manifest.json`
+  - `CHANGELOG.md` (categorized release notes from Conventional Commits)
+- **Flow**:
+  1. Merge PRs or push Conventional Commits to `main`. `.github/workflows/ci.yml` runs `scripts/check-conventional-commit.mjs` on every PR title so squash-merges always produce valid commit headers.
+  2. `.github/workflows/release.yml` opens or updates a single Release PR (`chore(main): release X.Y.Z`) with the version bumps and generated changelog.
+  3. Merging the Release PR triggers `release.yml` again to tag `vX.Y.Z`, publish the GitHub Release with generated notes, and trigger `deploy-pages.yml` to deploy the freshly versioned PWA.
+  4. **GitHub Actions token**: works out of the box with `GITHUB_TOKEN` (requires `can_approve_pull_request_reviews: true` in workflow permissions and merging the Release PR with admin bypass, since `GITHUB_TOKEN` PRs do not trigger `ci.yml`). To have `ci.yml` run automatically on Release PRs as well, add an optional `RELEASE_PLEASE_TOKEN` repository secret (fine-grained PAT with `contents: write` and `pull-requests: write`).
+- `pnpm check:contracts` Check #8 verifies cross-file parity across `package.json`, `public/sw.js`, `workers/leaderboard/package.json`, `.release-please-manifest.json`, `release-please-config.json`, and `v*.*.*` git tags.
 
 ## Deploys (automatic on push to `main`)
 - `.github/workflows/deploy-pages.yml` publishes the PWA to GitHub Pages at **https://pearl-loom.neuenfeldt.dev** (custom domain via `public/CNAME`).

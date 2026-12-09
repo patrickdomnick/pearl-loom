@@ -36,12 +36,13 @@ One line per area: what owns what, and which files are too big to read whole. Fo
 
 ## Data & build
 - **Generated, never read whole:** `public/levels.json` (214 KB, one line; regenerate via `sim/cmd/export-levels`, then `pnpm lb:export-sql`), `public/game.wasm`.
-- `public/config.json` — live tuning (jiggle, scoring penalties, leaderboard URL). `public/sw.js` — `CACHE_NAME` bump per release.
-- `scripts/check-contracts.mjs` — fast guards (ABI parity, WGSL keywords, spoilers, catalog/price parity, `src/catalog.ts` ↔ Go campaign/theme/Daily-hash parity, Worker board-key range, version/tag parity). `export-leaderboard-sql.mjs` (`pnpm lb:export-sql`), `inspect-leaderboard.mjs` (`pnpm lb:inspect`), `sync-feedback-to-github.mjs` (feedback/crash → Issues), `player-stats.mjs` (nightly player stats → README badges + stats Issue), `classify-dependabot-pr.mjs`, `setup-env.sh`, `build-wasm.sh`.
-- `.github/workflows/` — `ci.yml` (PR gate), `deploy-pages.yml`, `deploy-worker.yml`, `release.yml`, `codeql.yml`, `monitor-worker.yml` (health check), `dependabot-auto-merge.yml`, `sync-feedback-issues.yml`, `player-stats.yml` (23:55 Berlin, writes the `stats` branch).
+- `public/config.json` — live tuning (jiggle, scoring penalties, leaderboard URL). `public/sw.js` — `CACHE_NAME` (`pearl-loom-vX.Y.Z`, bumped automatically by Release Please).
+- `release-please-config.json`, `.release-please-manifest.json`, `CHANGELOG.md` — Release Please configuration, version manifest, and generated changelog.
+- `scripts/check-contracts.mjs` — fast guards (ABI parity, WGSL keywords, spoilers, catalog/price parity, `src/catalog.ts` ↔ Go campaign/theme/Daily-hash parity, Worker board-key range, cross-file release version/tag parity). `check-conventional-commit.mjs` (PR title guard), `export-leaderboard-sql.mjs` (`pnpm lb:export-sql`), `inspect-leaderboard.mjs` (`pnpm lb:inspect`), `sync-feedback-to-github.mjs` (feedback/crash → Issues), `player-stats.mjs` (nightly player stats → README badges + stats Issue), `classify-dependabot-pr.mjs`, `setup-env.sh`, `build-wasm.sh`.
+- `.github/workflows/` — `ci.yml` (PR gate + Conventional Commit title check), `deploy-pages.yml`, `deploy-worker.yml`, `release.yml` (Release Please PR + tag/GitHub Release), `codeql.yml`, `monitor-worker.yml` (health check), `dependabot-auto-merge.yml`, `sync-feedback-issues.yml`, `player-stats.yml` (23:55 Berlin, writes the `stats` branch).
 
 ## Tests
-- `tests/unit/store-and-preview.test.mjs` (client store, providers, events), `worker-api.test.mjs` (Worker against real SQLite), `telemetry.test.mjs` (client error reporter), `player-stats.test.mjs` (stats snapshot + queries on real SQLite). Run one with `node --test --test-name-pattern "<name>" tests/unit/<file>`.
+- `tests/unit/store-and-preview.test.mjs` (client store, providers, events), `worker-api.test.mjs` (Worker against real SQLite), `telemetry.test.mjs` (client error reporter), `player-stats.test.mjs` (stats snapshot + queries on real SQLite), `release-automation.test.mjs` (Conventional Commit parser + Release Please parity). Run one with `node --test --test-name-pattern "<name>" tests/unit/<file>`.
 - `tests/e2e/playtest.spec.ts` (**big**, 3 long Playwright playtests; ~3–4 min).
 
 ## Docs

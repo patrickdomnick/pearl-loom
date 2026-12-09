@@ -181,8 +181,13 @@ if (manifest.start_url !== './' || manifest.scope !== './') {
 }
 
 const swJs = readText('public/sw.js');
-if (!/CACHE_NAME\s*=\s*['"]pearl-loom-v\d+['"]/.test(swJs)) {
-  errors.push('PWA guard: public/sw.js must define versioned CACHE_NAME (pearl-loom-vN).');
+const swCacheMatch = swJs.match(
+  /CACHE_NAME\s*=\s*['"]pearl-loom-v(\d+\.\d+\.\d+)['"];[^\r\n]*x-release-please-version/,
+);
+if (!swCacheMatch) {
+  errors.push(
+    "PWA guard: public/sw.js must define CACHE_NAME = 'pearl-loom-vX.Y.Z' with an inline `// x-release-please-version` marker.",
+  );
 }
 
 /** Text of a top-level Go `var <name> ...{` block, up to its closing `}` at column 0 (CRLF-safe). */
@@ -770,7 +775,7 @@ if (goChapters === null || goLevelsPerChapter === null || !tsCatVerMatch) {
 }
 
 // ---------------------------------------------------------------------------
-// 8. Release Version Parity Guard (package.json <-> git vX.Y.Z release tags)
+// 8. Release Version Parity Guard (package.json <-> sw.js <-> worker <-> Release Please <-> git tags)
 // ---------------------------------------------------------------------------
 function compareSemver(a, b) {
   const pa = a.split('.').map(Number);
@@ -788,6 +793,45 @@ if (!/^\d+\.\d+\.\d+$/.test(pkgVer) || pkgVer === '0.1.0') {
     `Release version parity: package.json version "${pkgVer}" must be a real semver aligned with GitHub release tags (not placeholder 0.1.0).`,
   );
 } else {
+  if (swCacheMatch && swCacheMatch[1] !== pkgVer) {
+    errors.push(
+      `Release version parity: public/sw.js CACHE_NAME (pearl-loom-v${swCacheMatch[1]}) != package.json version (${pkgVer}).`,
+    );
+  }
+
+  const workerPkg = JSON.parse(readText('workers/leaderboard/package.json'));
+  if (workerPkg.version !== pkgVer) {
+    errors.push(
+      `Release version parity: workers/leaderboard/package.json version (${workerPkg.version}) != package.json version (${pkgVer}).`,
+    );
+  }
+
+  const rpManifest = JSON.parse(readText('.release-please-manifest.json'));
+  if (rpManifest['.'] !== pkgVer) {
+    errors.push(
+      `Release version parity: .release-please-manifest.json ['.'] (${rpManifest['.']}) != package.json version (${pkgVer}).`,
+    );
+  }
+
+  const rpConfig = JSON.parse(readText('release-please-config.json'));
+  const rootPkgConfig = rpConfig?.packages?.['.'];
+  const extraFiles = Array.isArray(rootPkgConfig?.['extra-files']) ? rootPkgConfig['extra-files'] : [];
+  const hasSwExtra = extraFiles.some((f) => f?.type === 'generic' && f?.path === 'public/sw.js');
+  const hasWorkerExtra = extraFiles.some(
+    (f) => f?.type === 'json' && f?.path === 'workers/leaderboard/package.json' && f?.jsonpath === '$.version',
+  );
+  if (
+    !rootPkgConfig ||
+    rpConfig['include-component-in-tag'] !== false ||
+    rpConfig['include-v-in-tag'] !== true ||
+    !hasSwExtra ||
+    !hasWorkerExtra
+  ) {
+    errors.push(
+      'Release version parity: release-please-config.json must configure root package "." with vX.Y.Z tags and extra-files for public/sw.js and workers/leaderboard/package.json.',
+    );
+  }
+
   try {
     const tagsRaw = execFileSync('git', ['tag', '--list', 'v*.*.*', '--sort=-v:refname'], {
       cwd: ROOT,
