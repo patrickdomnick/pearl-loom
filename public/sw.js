@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pearl-loom-v4.5.0'; // x-release-please-version
+const CACHE_NAME = 'pearl-loom-v4.5.1'; // x-release-please-version
 const CORE_PRECACHE_URLS = [
   './',
   './index.html',
