@@ -1,5 +1,17 @@
 [
   {
+    "day": "2026-12-19",
+    "activeToday": 0,
+    "newToday": 0,
+    "returningToday": 0,
+    "registered": 2,
+    "totalPlayers": 11,
+    "active7d": 2,
+    "active30d": 11,
+    "takenAt": "2026-12-20T00:11:25.029Z",
+    "late": true
+  },
+  {
     "day": "2026-12-18",
     "activeToday": 1,
     "newToday": 0,
